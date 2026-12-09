@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["4VAHGJ5GRV.com.bambooflower.twentyten"],
+        "components": [
+          {
+            "/": "/twentyten/w/*",
+            "comment": "A workout that a player shared: the workout is in the part after #."
+          }
+        ]
+      }
+    ]
+  }
+}

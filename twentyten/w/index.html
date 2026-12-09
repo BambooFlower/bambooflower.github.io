@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A TwentyTen workout</title>
+  <meta name="description" content="A workout for TwentyTen, an interval timer for iPhone, iPad, and Mac. Open it in TwentyTen, or get TwentyTen on the App Store.">
+  <meta property="og:title" content="A workout for TwentyTen">
+  <meta property="og:description" content="Tap to open it in TwentyTen, the interval timer you can read from across the room.">
+  <meta property="og:image" content="https://bambooflower.github.io/twentyten/icon.png">
+  <meta name="apple-itunes-app" content="app-id=6836810768">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .workout-name { font-size: 32px; font-weight: 900; line-height: 1.1; margin: 0 0 4px; text-transform: uppercase; }
+    .total { font-size: 20px; font-weight: 700; margin: 0 0 12px; }
+    .parts { list-style: none; margin: 0; padding: 0; }
+    .parts li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--secondary) 25%, transparent); }
+    .parts li:first-child { border-top: none; }
+    .dot { width: 14px; height: 14px; border-radius: 7px; flex: none; }
+    .part { flex: 1; font-weight: 700; text-transform: uppercase; font-size: 15px; }
+    .part small { display: block; font-weight: 500; text-transform: none; color: var(--secondary); font-size: 13px; }
+    .time { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+    .button { display: block; text-align: center; padding: 14px 18px; border-radius: 14px; font-weight: 800; text-decoration: none; min-height: 44px; }
+    .open { background: var(--work); color: var(--work-ink); }
+    .get { background: var(--surface); color: var(--ink); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="name"><a href="../">TwentyTen</a></p>
+    <p class="tagline">A workout someone sent you</p>
+  </header>
+  <main>
+    <div class="card" id="workout" hidden>
+      <h1 class="workout-name" id="name"></h1>
+      <p class="total" id="total"></p>
+      <ul class="parts" id="parts"></ul>
+    </div>
+    <div class="card" id="problem" hidden>
+      <p id="problem-text"></p>
+    </div>
+    <div class="actions">
+      <a class="button open" id="open" href="../" hidden>Open in TwentyTen</a>
+      <a class="button get" href="https://apps.apple.com/app/id6836810768">Get TwentyTen on the App Store</a>
+    </div>
+    <p class="muted">The workout is in the link itself, after the #. Your browser reads it on your device and never sends it to this website. See the <a href="../privacy/">privacy policy</a>.</p>
+  </main>
+  <footer><a href="../">TwentyTen support</a> · © 2026 BambooFlower</footer>
+  <script>
+    // Reads the workout that TwentyTen put in the link: the workout file of
+    // WorkoutExchange, compressed with raw DEFLATE, in base64url after the #
+    // (docs/timer-model.md in the app's repository). Everything stays on this page.
+    const payload = location.hash.slice(1);
+    const colors = { work: "#ff6b3d", rest: "#a6eee4", prepare: "#ffe066", restBetweenCycles: "#2e36b5", coolDown: "#2f3a45" };
+    const words = { work: "Work", rest: "Rest", prepare: "Prepare", restBetweenCycles: "Rest between cycles", coolDown: "Cool-down" };
+
+    function clock(seconds) {
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const rest = String(seconds % 60).padStart(2, "0");
+      return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+    }
+
+    // The workout's length, as TwentyTen's timeline counts it: a rest that ends a
+    // cycle is dropped when rest between cycles, the cool-down, or the end follows.
+    function total(w) {
+      let seconds = w.prepareSeconds;
+      for (let cycle = 1; cycle <= w.cycles; cycle++) {
+        const last = cycle === w.cycles;
+        const restFollows = last || w.restBetweenCyclesSeconds > 0;
+        for (let repeat = 1; repeat <= w.repeats; repeat++) {
+          w.round.forEach((interval, index) => {
+            const endsCycle = repeat === w.repeats && index === w.round.length - 1;
+            if (w.skipsLastRest && endsCycle && interval.kind === "rest" && restFollows) return;
+            seconds += interval.seconds;
+          });
+        }
+        if (!last) seconds += w.restBetweenCyclesSeconds;
+      }
+      return seconds + w.coolDownSeconds;
+    }
+
+    function part(kind, title, detail, seconds) {
+      const item = document.createElement("li");
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = colors[kind] || colors.work;
+      const label = document.createElement("span");
+      label.className = "part";
+      label.textContent = title;
+      if (detail) {
+        const small = document.createElement("small");
+        small.textContent = detail;
+        label.append(small);
+      }
+      const time = document.createElement("span");
+      time.className = "time";
+      time.textContent = clock(seconds);
+      item.append(dot, label, time);
+      return item;
+    }
+
+    function problem(text) {
+      document.getElementById("problem-text").textContent = text;
+      document.getElementById("problem").hidden = false;
+    }
+
+    async function show() {
+      if (!payload) return problem("This link does not hold a workout. Ask for the link again.");
+      let document_;
+      try {
+        const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+        const bytes = Uint8Array.from(atob(base64 + "===".slice((base64.length + 3) % 4)), (c) => c.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        document_ = JSON.parse(await new Response(stream).text());
+      } catch {
+        return problem("This link does not hold a whole TwentyTen workout. Ask for the link again.");
+      }
+      if (document_.format !== "twentyten-workout" || !document_.workout) {
+        return problem("This link does not hold a whole TwentyTen workout. Ask for the link again.");
+      }
+      if (document_.version > 1) {
+        return problem("A newer version of TwentyTen made this workout. Update TwentyTen to open it.");
+      }
+      const w = document_.workout;
+      document.title = `${w.name} · TwentyTen`;
+      document.getElementById("name").textContent = w.name;
+      const rounds = w.repeats === 1 ? "1 round" : `${w.repeats} rounds`;
+      const cycles = w.cycles > 1 ? `, ${w.cycles} cycles` : "";
+      document.getElementById("total").textContent = `${clock(total(w))} in all · ${rounds}${cycles}`;
+      const list = document.getElementById("parts");
+      if (w.prepareSeconds > 0) list.append(part("prepare", words.prepare, null, w.prepareSeconds));
+      w.round.forEach((interval) => {
+        const named = interval.name && interval.name.trim();
+        list.append(part(interval.kind, named || words[interval.kind], named ? words[interval.kind] : null, interval.seconds));
+      });
+      if (w.cycles > 1 && w.restBetweenCyclesSeconds > 0) {
+        list.append(part("restBetweenCycles", words.restBetweenCycles, null, w.restBetweenCyclesSeconds));
+      }
+      if (w.coolDownSeconds > 0) list.append(part("coolDown", words.coolDown, null, w.coolDownSeconds));
+      document.getElementById("workout").hidden = false;
+      const open = document.getElementById("open");
+      open.href = `twentyten://w#${payload}`;
+      open.hidden = false;
+    }
+    show();
+  </script>
+</body>
+</html>
