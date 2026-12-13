@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f6f2e9;
+  --ink: #172e24;
+  --muted: #465e51;
+  --leaf: #125532;
+  --on-leaf: #fff;
+  --rule: #cec6ae;
+  --sun: #f3bb49;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1712;
+    --ink: #f3f5e9;
+    --muted: #b6c8bc;
+    --leaf: #95f4ba;
+    --on-leaf: #052514;
+    --rule: #354e40;
+  }
+}
+* { box-sizing: border-box }
+body {
+  margin: 0 auto;
+  max-width: 46rem;
+  padding: 0 clamp(1.15rem, 5vw, 2.5rem);
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.08rem/1.58 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+header, nav, .brand, footer { display: flex; align-items: center; flex-wrap: wrap }
+header, footer { justify-content: space-between; gap: .25rem 1rem; padding: 1.1rem 0 }
+header { border-bottom: 1px solid var(--rule) }
+nav { gap: 1.25rem }
+a { color: var(--leaf); text-underline-offset: .2em; text-decoration-thickness: .075em }
+a:focus-visible { outline: 3px solid var(--leaf); outline-offset: 4px }
+header a, footer a { display: inline-flex; align-items: center; min-height: 44px }
+header a { font-weight: 600; text-decoration: none }
+header a[aria-current], header a:hover { text-decoration: underline; text-decoration-thickness: .15em }
+.brand, h1, h2 { font-family: ui-rounded, "Avenir Next", system-ui, sans-serif }
+.brand { gap: .44rem; font-size: 1.35rem; letter-spacing: .045em; font-weight: 800 }
+.brand img { margin-left: -.3rem }
+h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 800; line-height: 1.06; letter-spacing: -.035em; margin: .95em 0 .4em; color: var(--leaf) }
+h2 { font-size: 1.36rem; margin: 1.6em 0 .35em; line-height: 1.22; text-wrap: balance }
+p { margin: .45em 0 1em }
+.lead { font-size: 1.2rem; text-wrap: pretty }
+.contact {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: .9rem;
+  padding: .8rem 1.15rem;
+  font-weight: 650;
+  background: var(--leaf);
+  color: var(--on-leaf);
+  text-decoration: none;
+  box-shadow: inset 0 -3px rgb(0 0 0 / 18%);
+}
+.contact:hover { text-decoration: underline }
+aside, footer { color: var(--muted); font-size: .94rem }
+aside { margin: 1.25rem 0 2.5rem; border-inline-start: .22rem solid var(--sun); padding-inline-start: 1rem }
+footer { margin-top: 3rem; padding-bottom: 2rem; border-top: 1px solid var(--rule) }
+@media (max-width: 27rem) {
+  header { gap: .1rem .5rem; font-size: .95rem }
+  .brand { font-size: 1.1rem; gap: .2rem }
+  .brand img { width: 35px; height: 35px }
+  nav { gap: .85rem }
+}

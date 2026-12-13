@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title description">
+  <title id="title">Gridseed header mark</title>
+  <desc id="description">The transparent four-color Gridseed seed mark.</desc>
+  <defs>
+    <mask id="seed-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="black"/>
+      <path
+        fill="white"
+        d="M548 92 C746 117 876 291 856 493 C835 701 681 873 463 928 C269 871 151 700 169 494 C187 286 338 112 548 92Z"
+      />
+      <path d="M629 78 L394 946" fill="none" stroke="black" stroke-width="58"/>
+      <path d="M143 379 L882 636" fill="none" stroke="black" stroke-width="58"/>
+    </mask>
+  </defs>
+  <g mask="url(#seed-cutouts)">
+    <polygon points="0,0 675,0 512,512 0,334" fill="#FF735C"/>
+    <polygon points="675,0 1024,0 1024,690 512,512" fill="#FFD24A"/>
+    <polygon points="512,512 1024,690 1024,1024 360,1024" fill="#8D7CFF"/>
+    <polygon points="0,334 512,512 360,1024 0,1024" fill="#55D6BE"/>
+  </g>
+</svg>
