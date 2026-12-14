@@ -49,9 +49,10 @@
   </main>
   <footer><a href="../">TwentyTen support</a> · © 2026 BambooFlower</footer>
   <script>
-    // Reads the workout that TwentyTen put in the link: the workout file of
-    // WorkoutExchange, compressed with raw DEFLATE, in base64url after the #
-    // (docs/timer-model.md in the app's repository). Everything stays on this page.
+    // Reads the workout that TwentyTen put in the link: its bytes of
+    // WorkoutLinkCode, in base64url after the #
+    // (Sources/TwentytenCore/WorkoutLinkCode.swift in the app's repository).
+    // Everything stays on this page.
     const payload = location.hash.slice(1);
     const colors = { work: "#ff6b3d", rest: "#a6eee4", prepare: "#ffe066", restBetweenCycles: "#2e36b5", coolDown: "#2f3a45" };
     const words = { work: "Work", rest: "Rest", prepare: "Prepare", restBetweenCycles: "Rest between cycles", coolDown: "Cool-down" };
@@ -102,29 +103,70 @@
       return item;
     }
 
+    // The workout in `bytes`, as WorkoutLinkCode writes it: a version byte, a flags
+    // byte, then LEB128 numbers and UTF-8 names. Throws on anything else.
+    function workout(bytes) {
+      let offset = 1;
+      const byte = () => {
+        if (offset >= bytes.length) throw new Error("cut short");
+        return bytes[offset++];
+      };
+      const number = () => {
+        let value = 0;
+        for (let shift = 0; shift <= 14; shift += 7) {
+          const next = byte();
+          value |= (next & 0x7f) << shift;
+          if (!(next & 0x80)) return value;
+        }
+        throw new Error("number too long");
+      };
+      const text = () => {
+        const length = number();
+        if (offset + length > bytes.length) throw new Error("cut short");
+        const words = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(offset, offset + length));
+        offset += length;
+        return words;
+      };
+      const flags = byte();
+      if (flags & ~15) throw new Error("unknown flag");
+      const w = { skipsLastRest: (flags & 1) !== 0, name: text() };
+      w.prepareSeconds = flags & 2 ? number() : 10;
+      w.repeats = number();
+      w.cycles = flags & 4 ? number() : 1;
+      w.restBetweenCyclesSeconds = flags & 4 ? number() : 0;
+      w.coolDownSeconds = flags & 8 ? number() : 0;
+      const count = number();
+      if (count < 1 || count > 20 || w.repeats < 1 || w.cycles < 1) throw new Error("out of range");
+      w.round = [];
+      for (let index = 0; index < count; index++) {
+        const head = number();
+        const name = head & 2 ? text() : null;
+        if (head >> 2 < 1) throw new Error("out of range");
+        w.round.push({ kind: head & 1 ? "rest" : "work", name, seconds: head >> 2 });
+      }
+      if (offset !== bytes.length) throw new Error("left over");
+      return w;
+    }
+
     function problem(text) {
       document.getElementById("problem-text").textContent = text;
       document.getElementById("problem").hidden = false;
     }
 
-    async function show() {
+    function show() {
       if (!payload) return problem("This link does not hold a workout. Ask for the link again.");
-      let document_;
+      let w;
       try {
         const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
         const bytes = Uint8Array.from(atob(base64 + "===".slice((base64.length + 3) % 4)), (c) => c.charCodeAt(0));
-        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-        document_ = JSON.parse(await new Response(stream).text());
+        if (bytes.length === 0 || bytes[0] < 1) throw new Error("no version");
+        if (bytes[0] > 1) {
+          return problem("A newer version of TwentyTen made this workout. Update TwentyTen to open it.");
+        }
+        w = workout(bytes);
       } catch {
         return problem("This link does not hold a whole TwentyTen workout. Ask for the link again.");
       }
-      if (document_.format !== "twentyten-workout" || !document_.workout) {
-        return problem("This link does not hold a whole TwentyTen workout. Ask for the link again.");
-      }
-      if (document_.version > 1) {
-        return problem("A newer version of TwentyTen made this workout. Update TwentyTen to open it.");
-      }
-      const w = document_.workout;
       document.title = `${w.name} · TwentyTen`;
       document.getElementById("name").textContent = w.name;
       const rounds = w.repeats === 1 ? "1 round" : `${w.repeats} rounds`;
