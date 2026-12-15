@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A FiftyFifty wheel</title>
+  <meta name="description" content="A wheel of names for FiftyFifty, which settles a choice in one gesture, fairly. Open it in FiftyFifty on iPhone.">
+  <meta property="og:title" content="A wheel for FiftyFifty">
+  <meta property="og:description" content="Tap to open the wheel in FiftyFifty and spin it.">
+  <meta property="og:image" content="https://bambooflower.github.io/fiftyfifty/icon.png">
+  <style>
+    /* The Brass and Cobalt theme of the app (FiftyfiftyShared/Themes.swift). */
+    :root {
+      --background: #f4f0e6;
+      --surface: #fffbf3;
+      --ink: #17150f;
+      --secondary: #5c564b;
+      --accent: #2440c8;
+      --accent-ink: #f8f4ea;
+      --header: #2440c8;
+      --header-ink: #f8f4ea;
+      --pointer: #17150f;
+      /* The surface the wheel sits on (Look.swift), mixed as SwiftUI mixes. */
+      --table: color-mix(in oklab, var(--background), var(--surface) 65%);
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1026;
+        --surface: #161c3b;
+        --ink: #f4f1e8;
+        --secondary: #a5b0dc;
+        --accent: #f4ae2a;
+        --accent-ink: #17150f;
+        --header: #161c3b;
+        --header-ink: #f4f1e8;
+        --pointer: #f4ae2a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--table);
+      color: var(--ink);
+      font: 17px/1.5 system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    }
+    header, main, footer { padding-left: max(16px, calc(50% - 320px)); padding-right: max(16px, calc(50% - 320px)); }
+    header { background: var(--header); color: var(--header-ink); padding-top: 36px; padding-bottom: 28px; }
+    .name { margin: 0; font-size: 40px; font-weight: 900; line-height: 1; }
+    .tagline { margin: 10px 0 0; font-weight: 600; }
+    main { padding-top: 8px; padding-bottom: 24px; }
+    p { margin: 0 0 12px; }
+    a { color: var(--ink); text-underline-offset: 3px; }
+    .card { background: var(--surface); border-radius: 16px; padding: 20px 18px 8px; margin: 16px 0; }
+    .wheel { display: block; width: min(240px, 70vw); height: auto; margin: 4px auto 12px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.13)); }
+    .title { font-size: 28px; font-weight: 900; line-height: 1.15; margin: 0; text-align: center; overflow-wrap: anywhere; }
+    .count { margin: 4px 0 14px; text-align: center; color: var(--secondary); font-size: 15px; font-variant-numeric: tabular-nums; }
+    .names { list-style: none; margin: 0; padding: 0; }
+    .names li { display: flex; align-items: center; gap: 12px; padding: 9px 0; min-height: 44px; border-top: 1px solid color-mix(in srgb, var(--secondary) 22%, transparent); }
+    .swatch { width: 14px; height: 14px; border-radius: 7px; flex: none; }
+    .entry { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .entry small { display: block; font-weight: 500; color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .rule { color: var(--secondary); font-size: 14px; margin: 10px 0 12px; }
+    .actions { margin: 20px 0; }
+    .open { display: block; text-align: center; padding: 14px 18px; border-radius: 14px; font-weight: 800; text-decoration: none; min-height: 44px; background: var(--accent); color: var(--accent-ink); }
+    .muted, footer { color: var(--secondary); }
+    footer { font-size: 14px; padding-top: 8px; padding-bottom: 40px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="name">FiftyFifty</p>
+    <p class="tagline">A wheel someone sent you</p>
+  </header>
+  <main>
+    <div class="card" id="wheel" hidden>
+      <svg class="wheel" id="face" viewBox="-1 -1.1 2 2.1" aria-hidden="true"></svg>
+      <h1 class="title" id="title"></h1>
+      <p class="count" id="count"></p>
+      <ul class="names" id="names"></ul>
+      <p class="rule" id="rule" hidden>Each winner leaves this wheel at the next spin, until you restore it.</p>
+    </div>
+    <div class="card" id="problem" hidden>
+      <p id="problem-text"></p>
+    </div>
+    <div class="actions">
+      <a class="open" id="open" href="#" hidden>Open in FiftyFifty</a>
+    </div>
+    <p>FiftyFifty for iPhone is not on the App Store yet.</p>
+    <p class="muted">The wheel is in the link itself, after the #. Your browser reads it on your device and never sends it to this website.</p>
+  </main>
+  <footer>© 2026 BambooFlower</footer>
+  <script>
+    // Reads the wheel that FiftyFifty put in the link: its bytes of WheelLinkCode,
+    // in base64url after the # (Sources/FiftyfiftyCore/WheelLinkCode.swift in the
+    // app's repository). Everything stays on this page.
+    const payload = location.hash.slice(1);
+
+    // The theme's slice colors, in order (FiftyfiftyShared/Themes.swift), the same
+    // in light and dark.
+    const slices = ["#f4ae2a", "#a0c0fe", "#fd8972", "#6cd2a7", "#a798fe", "#c2e363", "#ffb0da", "#f7efdd"];
+
+    const limits = { title: 32, name: 40, names: 200, weight: 10, payload: 512 * 1024 };
+    const unreadable = "This link does not hold a whole FiftyFifty wheel. Ask for the link again.";
+    const newer = "A newer version of FiftyFifty made this wheel. Update FiftyFifty to open it.";
+
+    // The wheel in `bytes`, as WheelLinkCode writes it: a version byte, a flags
+    // byte, the title, the number of names, and each name with its weight when
+    // flag 2 says so; numbers are LEB128 and text is UTF-8. Throws on anything else.
+    function wheel(bytes) {
+      let offset = 1;
+      const byte = () => {
+        if (offset >= bytes.length) throw new Error("cut short");
+        return bytes[offset++];
+      };
+      const number = () => {
+        let value = 0;
+        for (let shift = 0; shift <= 21; shift += 7) {
+          const next = byte();
+          value += (next & 0x7f) * 2 ** shift;
+          if (!(next & 0x80)) return value;
+        }
+        throw new Error("number too long");
+      };
+      // ignoreBOM keeps a leading byte order mark, as the app does.
+      const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+      const text = () => {
+        const length = number();
+        if (length > bytes.length - offset) throw new Error("cut short");
+        const words = decoder.decode(bytes.subarray(offset, offset + length));
+        offset += length;
+        return words;
+      };
+      const flags = byte();
+      if (flags & ~3) throw new Error("unknown flag");
+      const w = { eliminatesWinners: (flags & 1) !== 0, title: text(), entries: [] };
+      const count = number();
+      if (count < 1 || count > limits.names) throw new Error("out of range");
+      for (let index = 0; index < count; index++) {
+        const name = text();
+        const weight = flags & 2 ? number() : 1;
+        if (weight < 1 || weight > limits.weight) throw new Error("out of range");
+        w.entries.push({ name, weight });
+      }
+      if (offset !== bytes.length) throw new Error("left over");
+      if (!valid(w.title, limits.title) || !w.entries.every((e) => valid(e.name, limits.name))) {
+        throw new Error("out of range");
+      }
+      return w;
+    }
+
+    // The app's rule for a title or a name (PlayerText.swift): at most `limit`
+    // characters, at least one that is not white space, and no line break.
+    function valid(text, limit) {
+      const characters = Array.from(new Intl.Segmenter("en", { granularity: "grapheme" }).segment(text), (s) => s.segment);
+      const breaks = /^[\n\v\f\r\u0085\u2028\u2029]/u;
+      return characters.length <= limit
+        && !characters.every((c) => /^\p{White_Space}/u.test(c))
+        && !characters.some((c) => breaks.test(c));
+    }
+
+    // Which slice color each name takes on the full wheel, as SliceColors.full
+    // gives it: name i takes color i mod 8, unless that matches its previous
+    // neighbor, or, for the last name, the first; then the next color that
+    // matches neither neighbor.
+    function sliceColors(count, size) {
+      const wanted = Array.from({ length: count }, (_, i) => i % size);
+      const colors = [];
+      wanted.forEach((want, index) => {
+        const isLast = index === count - 1;
+        const avoided = [];
+        if (colors.length) avoided.push(colors[colors.length - 1]);
+        if (isLast && colors.length) avoided.push(colors[0]);
+        if (!avoided.includes(want)) return colors.push(want);
+        if (!isLast) avoided.push(wanted[index + 1]);
+        for (let step = 1; step < size; step++) {
+          const color = (want + step) % size;
+          if (!avoided.includes(color)) return colors.push(color);
+        }
+      });
+      return colors;
+    }
+
+    // `color` mixed into `base` by `amount`, in the perceptual space that SwiftUI's
+    // Color.mix uses by default; the page's colors follow light and dark.
+    const mix = (base, color, amount) => `color-mix(in oklab, ${base}, ${color} ${amount * 100}%)`;
+
+    // The wheel as the app's preview draws it (WheelFace in WheelScreen.swift):
+    // each slice its color at the rim and a tint of it inside, seams in the
+    // table's color, a hub, and the pointer at the top.
+    function draw(w, colors) {
+      const svg = document.getElementById("face");
+      const ns = "http://www.w3.org/2000/svg";
+      const add = (name, attributes) => {
+        const element = document.createElementNS(ns, name);
+        for (const [key, value] of Object.entries(attributes)) {
+          if (key === "fill" || key === "stroke") element.style[key] = value;
+          else element.setAttribute(key, value);
+        }
+        svg.append(element);
+        return element;
+      };
+      const radius = 0.98;
+      const total = w.entries.reduce((sum, e) => sum + e.weight, 0);
+      const unit = (2 * Math.PI) / total;
+      const seam = Math.min(radius * 0.013, radius * unit * 0.22);
+      const point = (r, angle) => `${(r * Math.cos(angle)).toFixed(5)} ${(r * Math.sin(angle)).toFixed(5)}`;
+      const sector = (r, start, end) => w.entries.length === 1
+        ? `M ${-r} 0 A ${r} ${r} 0 1 1 ${r} 0 A ${r} ${r} 0 1 1 ${-r} 0 Z`
+        : `M 0 0 L ${point(r, start)} A ${r} ${r} 0 ${end - start > Math.PI ? 1 : 0} 1 ${point(r, end)} Z`;
+      let start = 0;
+      w.entries.forEach((entry, index) => {
+        const from = start * unit - Math.PI / 2;
+        const to = (start + entry.weight) * unit - Math.PI / 2;
+        start += entry.weight;
+        const fill = slices[colors[index]];
+        add("path", { d: sector(radius, from, to), fill });
+        add("path", { d: sector(radius * 0.905, from, to), fill: mix("var(--table)", fill, 0.23) });
+        if (w.entries.length > 1) {
+          add("path", { d: sector(radius, from, to), fill: "none", stroke: "var(--table)", "stroke-width": seam, "stroke-linejoin": "round" });
+        }
+      });
+      add("circle", { r: radius * 0.094, fill: "var(--table)", stroke: mix("var(--table)", "var(--ink)", 0.13), "stroke-width": radius * 0.009 });
+      add("circle", { r: radius * 0.04, fill: "var(--ink)" });
+      // WheelPointer's outline, 0.12 of the wheel wide and 0.14 tall, its tip on
+      // the wheel's top edge.
+      const pointerPath = add("path", {
+        d: "M20 0 L80 0 C93.33 0 97.33 6.33 96 19 L58 92 C52.67 101.33 47.33 101.33 42 92 L4 19 C1.33 6.33 6.67 0 20 0 Z",
+        fill: "var(--pointer)",
+      });
+      pointerPath.setAttribute("transform", "translate(-0.12 -1.1) scale(0.0024 0.0028)");
+    }
+
+    // A name's chance as the app writes it under the name (NameOdds.swift):
+    // "Weight 2 · 2 in 7 · 29%".
+    const percent = new Intl.NumberFormat("en", { style: "percent", minimumSignificantDigits: 1, maximumSignificantDigits: 2 });
+    function odds(weight, total) {
+      return `Weight ${weight} · ${weight} in ${total} · ${percent.format(weight / total)}`;
+    }
+
+    function problem(text) {
+      document.getElementById("problem-text").textContent = text;
+      document.getElementById("problem").hidden = false;
+    }
+
+    function show() {
+      let w;
+      try {
+        if (!/^[A-Za-z0-9_-]+$/.test(payload) || payload.length > limits.payload) throw new Error("not base64url");
+        const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+        const bytes = Uint8Array.from(atob(base64 + "===".slice((base64.length + 3) % 4)), (c) => c.charCodeAt(0));
+        if (bytes.length === 0 || bytes[0] < 1) throw new Error("no version");
+        if (bytes[0] > 1) return problem(newer);
+        w = wheel(bytes);
+      } catch {
+        return problem(unreadable);
+      }
+      document.title = `${w.title} · FiftyFifty`;
+      document.getElementById("title").textContent = w.title;
+      const count = w.entries.length;
+      document.getElementById("count").textContent = count === 1 ? "1 name" : `${count} names`;
+      const colors = sliceColors(count, slices.length);
+      const total = w.entries.reduce((sum, e) => sum + e.weight, 0);
+      const list = document.getElementById("names");
+      w.entries.forEach((entry, index) => {
+        const item = document.createElement("li");
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.background = slices[colors[index]];
+        swatch.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.className = "entry";
+        label.textContent = entry.name;
+        const small = document.createElement("small");
+        small.textContent = odds(entry.weight, total);
+        label.append(small);
+        item.append(swatch, label);
+        list.append(item);
+      });
+      document.getElementById("rule").hidden = !w.eliminatesWinners;
+      draw(w, colors);
+      document.getElementById("wheel").hidden = false;
+      const open = document.getElementById("open");
+      open.href = `fiftyfifty://w#${payload}`;
+      open.hidden = false;
+    }
+    show();
+  </script>
+</body>
+</html>

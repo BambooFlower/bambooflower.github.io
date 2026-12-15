@@ -9,6 +9,15 @@
             "comment": "A workout that a player shared: the workout is in the part after #."
           }
         ]
+      },
+      {
+        "appIDs": ["4VAHGJ5GRV.com.bambooflower.fiftyfifty"],
+        "components": [
+          {
+            "/": "/fiftyfifty/w/*",
+            "comment": "A wheel that a player shared: the wheel is in the part after #."
+          }
+        ]
       }
     ]
   }
