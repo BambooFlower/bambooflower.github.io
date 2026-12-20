@@ -9,32 +9,47 @@
   <meta property="og:description" content="Tap to open the wheel in FiftyFifty and spin it.">
   <meta property="og:image" content="https://bambooflower.github.io/fiftyfifty/icon.png">
   <style>
-    /* The Brass and Cobalt theme of the app (FiftyfiftyShared/Themes.swift). */
+    /* Bottle Green and Ivory from design/themes/bottle-green.json. */
     :root {
-      --background: #f4f0e6;
-      --surface: #fffbf3;
-      --ink: #17150f;
-      --secondary: #5c564b;
-      --accent: #2440c8;
-      --accent-ink: #f8f4ea;
-      --header: #2440c8;
-      --header-ink: #f8f4ea;
-      --pointer: #17150f;
-      /* The surface the wheel sits on (Look.swift), mixed as SwiftUI mixes. */
+      --background: #f1eee4;
+      --surface: #faf8f1;
+      --ink: #0f1a15;
+      --secondary: #56605a;
+      --accent: #1f5a43;
+      --accent-ink: #faf8f1;
+      --header: #103c2d;
+      --header-ink: #faf8f1;
+      --pointer: #0f1a15;
+      --slice-0: #1f5543;
+      --slice-1: #59001c;
+      --slice-2: #764f00;
+      --slice-3: #431c4e;
+      --slice-4: #002c71;
+      --slice-5: #710000;
+      --slice-6: #4b5668;
+      --slice-7: #5c5730;
       --table: color-mix(in oklab, var(--background), var(--surface) 65%);
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --background: #0b1026;
-        --surface: #161c3b;
-        --ink: #f4f1e8;
-        --secondary: #a5b0dc;
-        --accent: #f4ae2a;
-        --accent-ink: #17150f;
-        --header: #161c3b;
-        --header-ink: #f4f1e8;
-        --pointer: #f4ae2a;
+        --background: #0c1f18;
+        --surface: #15291f;
+        --ink: #f1eee4;
+        --secondary: #a9b5ad;
+        --accent: #cfe3c8;
+        --accent-ink: #0c1f18;
+        --header: #184834;
+        --header-ink: #faf8f1;
+        --pointer: #f1eee4;
+        --slice-0: #a1e4cd;
+        --slice-1: #e78b9b;
+        --slice-2: #eed790;
+        --slice-3: #b69ac8;
+        --slice-4: #bac9ff;
+        --slice-5: #dfa885;
+        --slice-6: #94f8ff;
+        --slice-7: #deeebd;
       }
     }
     * { box-sizing: border-box; }
@@ -87,7 +102,7 @@
     <div class="actions">
       <a class="open" id="open" href="#" hidden>Open in FiftyFifty</a>
     </div>
-    <p>FiftyFifty for iPhone is not on the App Store yet.</p>
+    <p><a href="../">FiftyFifty support</a> · <a href="../privacy/">Privacy policy</a></p>
     <p class="muted">The wheel is in the link itself, after the #. Your browser reads it on your device and never sends it to this website.</p>
   </main>
   <footer>© 2026 BambooFlower</footer>
@@ -97,9 +112,8 @@
     // app's repository). Everything stays on this page.
     const payload = location.hash.slice(1);
 
-    // The theme's slice colors, in order (FiftyfiftyShared/Themes.swift), the same
-    // in light and dark.
-    const slices = ["#f4ae2a", "#a0c0fe", "#fd8972", "#6cd2a7", "#a798fe", "#c2e363", "#ffb0da", "#f7efdd"];
+    // Each slice and its label follow the system appearance together.
+    const slices = Array.from({ length: 8 }, (_, i) => "var(--slice-" + i + ")");
 
     const limits = { title: 32, name: 40, names: 200, weight: 10, payload: 512 * 1024 };
     const unreadable = "This link does not hold a whole FiftyFifty wheel. Ask for the link again.";
