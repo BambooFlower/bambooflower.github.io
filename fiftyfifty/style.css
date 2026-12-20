@@ -33,6 +33,7 @@ a:focus-visible, summary:focus-visible { outline: 3px solid currentColor; outlin
 header, footer, nav { display: flex; align-items: center; flex-wrap: wrap }
 header, footer { justify-content: space-between; gap: .3rem 1rem; padding: 1.25rem 0 }
 header a, footer a { display: inline-flex; align-items: center; min-height: 44px }
+.brand img { border-radius: 22%; width: 1.65em; height: auto; margin-right: .4em }
 .brand { color: var(--ink); font-size: 1.48rem; font-weight: 850; letter-spacing: -.055em; text-decoration: none }
 nav { gap: 1.25rem; font-weight: 600; font-size: .99rem }
 nav a { color: var(--soft); text-decoration: none }
